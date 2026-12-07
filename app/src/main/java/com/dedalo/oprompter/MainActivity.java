@@ -217,7 +217,36 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private String getRawTextContent() {
+        if (editMode && editTextPrompter != null) {
+            rawTextWithSymbols = editTextPrompter.getText().toString();
+        }
+        return rawTextWithSymbols;
+    }
+
+    private void resetEditMode() {
+        if (editMode) {
+            editMode = false;
+            if (editTextPrompter != null) {
+                editTextPrompter.setKeyListener(null);
+                editTextPrompter.setFocusable(false);
+                editTextPrompter.setFocusableInTouchMode(false);
+                InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) {
+                    imm.hideSoftInputFromWindow(editTextPrompter.getWindowToken(), 0);
+                }
+            }
+            if (textViewTooltip != null) {
+                textViewTooltip.setVisibility(View.GONE);
+            }
+            if (editMenuItem != null) {
+                editMenuItem.setTitle("Editar Texto");
+            }
+        }
+    }
+
     private void loadTextFromUri(Uri uri) {
+        resetEditMode();
         StringBuilder content = new StringBuilder();
         try {
             InputStream inputStream = getContentResolver().openInputStream(uri);
@@ -367,6 +396,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadTextFromFile(String fileName) {
+        resetEditMode();
         File file = new File(new File(Environment.getExternalStorageDirectory(), "OPrompter"), fileName);
         StringBuilder content = new StringBuilder();
         try {
@@ -405,9 +435,7 @@ public class MainActivity extends AppCompatActivity {
                     public void onClick(DialogInterface dialog, int whichButton) {
                         String fileName = input.getText().toString().trim();
                         if (!fileName.isEmpty()) {
-                            saveTextToFile(fileName, rawTextWithSymbols);
-                            currentFileName = fileName;
-                            updateTitle();
+                            saveTextToFile(fileName, getRawTextContent());
                         } else {
                             Toast.makeText(MainActivity.this, "Nombre vacío", Toast.LENGTH_SHORT).show();
                         }
@@ -423,8 +451,11 @@ public class MainActivity extends AppCompatActivity {
         File file = new File(dir, fileName + ".txt");
         try {
             FileOutputStream fos = new FileOutputStream(file);
-            fos.write(content.getBytes());
+            fos.write(content.getBytes("UTF-8"));
             fos.close();
+            rawTextWithSymbols = content;
+            currentFileName = fileName;
+            updateTitle();
             Toast.makeText(this, "Guardado: " + file.getAbsolutePath(), Toast.LENGTH_LONG).show();
         } catch (IOException e) {
             Toast.makeText(this, "Error al guardar", Toast.LENGTH_LONG).show();
